@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Laser and Safe Line Raid Trainer</title>
+<title>Ludra Zikel Simulator</title>
 <meta name="claude:search" content="A 3D third-person practice simulator for a raid mechanic with four laser walls, four safe lines and floor puddles. Move with WASD, aim the camera with the mouse and dodge with Space. Dark arena with purple lasers.">
 <style>
 :root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
@@ -15,15 +15,16 @@ button,select{font:inherit;color:#fff;background:#3b2a86;border:1px solid #9b7bf
 #dodge{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:88px;height:88px;border-radius:50%}
 </style></head><body>
 <div id="hud" class="p"></div><div id="msg" class="p" hidden></div>
-<div id="menu" class="p"><b style="font-size:18px">Laser + Safe Line Trainer</b>
-<p id="res">Default: WASD move, Space dodge, R restart · mouse look (click to lock, or drag) · wheel zoom · Esc frees the mouse</p>
+<div id="menu" class="p"><b style="font-size:18px">Ludra Zikel Simulator</b>
+<p id="res">Default: WASD move, Space dodge, R restart, M menu · mouse look (click to lock, or drag) · wheel zoom · Esc frees the mouse</p>
 <p>Wait for the line to strike, step in, survive the blast, and dodge out as the outside pulses, before the puddles explode. Weave through the laser gaps.</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px"><select id="mode"><option value="p">Practice (count hits)</option><option value="h">Hardcore (1 hit = death)</option></select>
-<select id="spd"><option value="0.6">Slow (60%)</option><option value="0.8">Medium (80%)</option><option value="1" selected>Video speed</option></select>
+<select id="spd"><option value="0.6">Speed (60%)</option><option value="0.8">Speed (80%)</option><option value="1" selected>Speed (100%)</option></select>
 <label style="align-self:center"><input type="checkbox" id="hints" checked> Show hints</label>
 <button id="go">Start</button></div></div>
-<button id="again" style="position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px))">Restart</button>
-<button id="opt" style="position:fixed;right:110px;top:calc(12px + env(safe-area-inset-top,0px))">Key binds</button>
+<div style="position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));display:flex;gap:8px"><button id="again">Restart</button>
+<button id="mn">Menu</button>
+<button id="opt">Key binds</button></div>
 <div id="binds" class="p" hidden></div>
 <button id="dodge">DODGE<br><small>Space</small></button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -97,13 +98,14 @@ function start(){
  if(document.activeElement)document.activeElement.blur();window.focus();
 }
 $('go').onclick=$('again').onclick=()=>{start();lock()};
+$('mn').onclick=()=>{run=false;$('binds').hidden=true;$('msg').hidden=true;if(document.pointerLockElement)document.exitPointerLock();$('go').textContent='Start';$('menu').hidden=false};
 function dodge(){if(!run||roll>0)return;roll=.28}
 function lock(){try{const p=R.domElement.requestPointerLock();if(p)p.catch(()=>{})}catch(e){}}
 $('dodge').onpointerdown=e=>{e.preventDefault();dodge()};
-const NAMES={up:'Forward',down:'Back',left:'Left',right:'Right',dodge:'Dodge',restart:'Restart'},DEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',dodge:'Space',restart:'KeyR'};
+const NAMES={up:'Forward',down:'Back',left:'Left',right:'Right',dodge:'Dodge',restart:'Restart',menu:'Menu'},DEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',dodge:'Space',restart:'KeyR',menu:'KeyM'};
 let B={...DEF},wait=null;try{Object.assign(B,JSON.parse(localStorage.getItem('binds')))}catch(e){}
 const label=c=>c.replace(/^Key|^Digit/,'').replace('Mouse1','Middle click').replace('Mouse2','Right click').replace(/^Mouse/,'Mouse ');
-function draw(){$('dodge').innerHTML='DODGE<br><small>'+label(B.dodge)+'</small>';
+function draw(){$('again').textContent='Restart ('+label(B.restart)+')';$('mn').textContent='Menu ('+label(B.menu)+')';$('dodge').innerHTML='DODGE<br><small>'+label(B.dodge)+'</small>';
  $('binds').innerHTML='<b>Key binds</b><br>'+Object.keys(NAMES).map(a=>'<p>'+NAMES[a]+' <button data-a="'+a+'">'+(wait==a?'Press a key…':label(B[a]))+'</button></p>').join('')+'<button data-a="reset">Reset</button> <button data-a="close">Done</button>'}
 function save(){try{localStorage.setItem('binds',JSON.stringify(B))}catch(e){}}
 draw();
@@ -111,7 +113,7 @@ $('opt').onclick=()=>{$('binds').hidden=false;wait=null;draw();if(document.point
 $('binds').onclick=e=>{const a=e.target.dataset.a;if(!a)return;e.target.blur();
  if(a=='close'){$('binds').hidden=true;wait=null;keys={};return}
  if(a=='reset'){B={...DEF};save();wait=null}else wait=a;draw()};
-function press(c){keys[c]=1;if(c==B.dodge)dodge();if(c==B.restart){start();lock()}}
+function press(c){keys[c]=1;if(c==B.dodge)dodge();if(c==B.restart){start();lock()}if(c==B.menu)$('mn').onclick()}
 addEventListener('keydown',e=>{if(e.ctrlKey&&!/Control/.test(e.code)||e.metaKey)return;
  if(wait){e.preventDefault();return assign(e.code)}
  if(!$('binds').hidden)return;
@@ -140,6 +142,8 @@ function step(dt){
  const v=roll>0?27:l?9:0,d=roll>0?rd:[mx,mz],p=P.position;
  p.x=Math.max(-H+.5,Math.min(H-.5,p.x+d[0]*v*dt));p.z=Math.max(-H+.5,Math.min(H-.5,p.z+d[1]*v*dt));
  P.scale.y=roll>0?.55:1;
+ bots.forEach(b=>{const r=b.userData.r;b.scale.y=1;if(!r||t<r.t0)return;r.e+=dt;b.scale.y=.55;b.rotation.y=Math.atan2(-r.d[0],-r.d[1]);const q=b.position;
+  q.x=Math.max(-H+.5,Math.min(H-.5,q.x+r.d[0]*27*dt));q.z=Math.max(-H+.5,Math.min(H-.5,q.z+r.d[1]*27*dt));if(r.e>=.28)b.userData.r=null});
  line.visible=blast.visible=false;let fo=false,call=t<0?'Starting in '+Math.ceil(-t):'';
  LINES.forEach((L,i)=>{const s=t-i*3.9;if(s<0||s>=2.5){
    if(s>=2.5&&!seen['drop'+i]){seen['drop'+i]=1;
@@ -153,13 +157,11 @@ function step(dt){
   bots.forEach((b,k)=>{const u=(b.position.x*L.d[0]+b.position.z*L.d[1])/n,w=(k-2)*3.5;
    const tx=s<.95?u*L.d[0]/n-L.d[1]/n*4:w*L.d[0]/n,tz=s<.95?u*L.d[1]/n+L.d[0]/n*4:w*L.d[1]/n;
    b.position.x+=(tx-b.position.x)*Math.min(1,6*dt);b.position.z+=(tz-b.position.z)*Math.min(1,6*dt)})});
- bots.forEach(b=>{const r=b.userData.r;b.scale.y=1;if(!r||t<r.t0)return;r.e+=dt;b.scale.y=.55;b.rotation.y=Math.atan2(-r.d[0],-r.d[1]);const q=b.position;
-  q.x=Math.max(-H+.5,Math.min(H-.5,q.x+r.d[0]*27*dt));q.z=Math.max(-H+.5,Math.min(H-.5,q.z+r.d[1]*27*dt));if(r.e>=.28)b.userData.r=null});
  fol.forEach((g,k)=>{g.visible=fo;const o=k?bots[k-1]:P;g.position.set(o.position.x,0,o.position.z)});
  LINES.forEach((L,i)=>{const e=t-i*3.9-2.5;if(e>=0&&e<.2){blast.visible=true;blast.rotation.y=Math.atan2(-L.d[1],L.d[0]);blastM.opacity=.75*(1-e/.2)}});
- puddles.forEach(q=>{const age=t-q.born;q.m.visible=age<2.2;
+ puddles.forEach(q=>{const age=t-q.born;q.m.visible=age<FUSE+.08;
   if(age<FUSE)return;q.m.material.color.set(0xb026ff);
-  if(age<2.2&&Math.hypot(p.x-q.x,p.z-q.z)<PR)hit(q.id.split('-')[0],'caught in a puddle')});
+  if(!q.d&&(q.d=1)&&Math.hypot(p.x-q.x,p.z-q.z)<PR)hit(q.id.split('-')[0],'caught in a puddle')});
  walls.forEach((w,i)=>{const s=t-2.7-i*3.9;w.g.visible=s>=-1.7&&s<=TRAVEL;if(!w.g.visible)return;
   const along=-H+2*H*Math.max(0,s)/TRAVEL;
   w.beams.forEach((b,k)=>{const u=b.userData.u,x=w.d[0]*along+Math.abs(w.d[1])*u,z=w.d[1]*along+Math.abs(w.d[0])*u;
