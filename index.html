@@ -15,12 +15,13 @@ button,select{font:inherit;color:#fff;background:#3b2a86;border:1px solid #9b7bf
 #dodge{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:88px;height:88px;border-radius:50%}
 </style></head><body>
 <div id="hud" class="p"></div><div id="msg" class="p" hidden></div>
-<div id="menu" class="p"><b style="font-size:18px">Ludra Zikel Simulator</b>
+<div id="menu" class="p"><b style="font-size:18px">Ludra Zikel Simulator · Release 1.3</b>
 <p id="res">Default: WASD move, Space dodge, R restart, M menu · mouse look (click to lock, or drag) · wheel zoom · Esc frees the mouse</p>
 <p>Wait for the line to strike, step in, survive the blast, and dodge out as the outside pulses, before the puddles explode. Weave through the laser gaps.</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px"><select id="mode"><option value="p">Practice (count hits)</option><option value="h">Hardcore (1 hit = death)</option></select>
 <select id="spd"><option value="0.6">Speed (60%)</option><option value="0.8">Speed (80%)</option><option value="1" selected>Speed (100%)</option></select>
 <label style="align-self:center"><input type="checkbox" id="hints" checked> Show hints</label>
+<label style="align-self:center"><input type="checkbox" id="chaos"> Chaos mode</label>
 <button id="go">Start</button></div></div>
 <div style="position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));display:flex;gap:8px"><button id="again">Restart</button>
 <button id="mn">Menu</button>
@@ -50,7 +51,15 @@ function hero(color){const g=new T.Group();S.add(g);
  mesh(new T.SphereGeometry(.35,12,10),new T.MeshLambertMaterial({color:0xffd9b8}),0,1.9,0,g);
  mesh(new T.BoxGeometry(.12,.12,1.3),mat(0xbbeeff),.55,1,-.3,g);return g}
 const P=hero(0x33d6ff);flat(mesh(new T.RingGeometry(.7,.85,32),mat(0x7dffb0),0,0,0,P),.06);
-const bots=[...Array(5)].map(()=>hero(0x666f99));
+const allBots=[...Array(9)].map(()=>hero(0x666f99));let bots=allBots.slice(0,5),chaos=false;
+const PN=['Floor Kisser','RMT Omegawhale','Toxic Cleric','Negative Kina Enjoyer','Fart Smeller','F2P Peasant','Pay2Win Paladin','Lag Enjoyer','Cooldown Forgetter'];
+const CHAT=['gg','lag','who has res?','healer diff','wipe incoming','my ping is 400','brb afk','nice dodge','was that the mech?','git gud','LFG?','ez','dps check?','pls carry','rip','buff me pls','cat on keyboard','why am I dead','gg go next','nerf this boss','omg lag','sorry my bad','link gear?','potion pls'];
+function mkSprite(w,h){const c=document.createElement('canvas');c.width=384;c.height=64;const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(w,h,1);s.renderOrder=10;return s}
+function drawLab(s,name,pct,col){const c=s.material.map.image,g=c.getContext('2d');g.clearRect(0,0,384,64);g.font='bold 24px sans-serif';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#000';g.fillStyle=col;g.strokeText(name,192,26);g.fillText(name,192,26);g.fillStyle='#000c';g.fillRect(62,36,260,16);g.fillStyle='#3ddc5a';g.fillRect(64,38,256*pct,12);s.material.map.needsUpdate=true}
+function say(b){const u=b.userData,c=u.chat.material.map.image,g=c.getContext('2d');g.clearRect(0,0,384,64);g.fillStyle='#fffffff0';g.beginPath();(g.roundRect||g.rect).call(g,8,6,368,44,14);g.fill();g.fillStyle='#111';g.font='bold 24px sans-serif';g.textAlign='center';g.fillText(CHAT[Math.random()*CHAT.length|0],192,38);u.chat.material.map.needsUpdate=true;u.chat.visible=true;u.bt=2.5+Math.random()*1.5}
+function die(b){const u=b.userData;if(u.dead)return;u.dead=true;u.r=null;u.parts.forEach(m=>m.visible=false);u.lab.visible=u.chat.visible=false;u.oval.material.color.set(Math.random()<.5?0x000000:0xffffff);u.oval.visible=true;b.scale.y=1}
+allBots.forEach((b,i)=>{const u=b.userData;u.parts=b.children.slice();u.lab=mkSprite(7,1.17);u.lab.position.y=3.4;u.lab.visible=false;b.add(u.lab);u.chat=mkSprite(7.5,1.25);u.chat.position.y=4.8;u.chat.renderOrder=11;u.chat.visible=false;b.add(u.chat);u.oval=mesh(new T.SphereGeometry(1,16,10),mat(0x000000),0,.2,0,b);u.oval.scale.set(1.5,.2,1);u.oval.visible=false;b.visible=i<5});
+const PL=mkSprite(7,1.17);PL.position.y=3.4;PL.visible=false;P.add(PL);drawLab(PL,'Gigawhale',1,'#7fe9ff');
 
 /* Dragon on a golden disc beyond the south edge, facing the arena */
 const DZ=H+14,dm=new T.MeshLambertMaterial({color:0x2b2150,side:T.DoubleSide}),dm2=new T.MeshLambertMaterial({color:0x4a3a86,side:T.DoubleSide});
@@ -74,20 +83,23 @@ const pl=new T.PointLight(0xa66bff,1.2,70);pl.position.set(0,12,H+4);S.add(pl);
 const LINES=[{n:'West to East',d:[1,0]},{n:'Southwest to Northeast',d:[1,-1]},{n:'North to South',d:[0,1]},{n:'Southeast to Northwest',d:[1,1]}];
 const WALLS=[{n:'North',d:[0,1]},{n:'East',d:[-1,0]},{n:'West',d:[1,0]},{n:'South',d:[0,-1]}];
 const GAP=4.5,TRAVEL=2.2,HW=2.3,PR=3,FUSE=.4;
-const fol=[...Array(6)].map(()=>{const g=new T.Group();S.add(g);flat(mesh(new T.RingGeometry(PR-.2,PR,40),mat(0xff9a3a,.85),0,0,0,g),.11);flat(mesh(new T.CircleGeometry(PR,40),mat(0xff8a2a,.16),0,0,0,g),.105);g.visible=false;return g});
+const fol=[...Array(10)].map(()=>{const g=new T.Group();S.add(g);flat(mesh(new T.RingGeometry(PR-.2,PR,40),mat(0xff9a3a,.85),0,0,0,g),.11);flat(mesh(new T.CircleGeometry(PR,40),mat(0xff8a2a,.16),0,0,0,g),.105);g.visible=false;return g});
 const lineM=mat(0x8a2be2,.6),line=flat(mesh(new T.PlaneGeometry(90,2*HW),lineM),.04);
 const blast=new T.Group(),blastM=mat(0x49b6ff,.6);S.add(blast);blast.visible=false;R.localClippingEnabled=true;
 blastM.clippingPlanes=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>new T.Plane(new T.Vector3(x,0,z),H));
 for(const k of[-1,1])flat(mesh(new T.PlaneGeometry(90,40),blastM,0,0,k*(HW+20),blast),.08);
 const walls=WALLS.map(w=>{const g=new T.Group();S.add(g);g.visible=false;return{...w,g,beams:[]}});
 let hints=true,hard=false,t=0,run=false,speed=1,hits=[],puddles=[],seen={},yaw=0,pitch=.75,dist=24,roll=0,cd=0,rd=[0,-1],flash=0,keys={};
+function resetBots(){chaos=$('chaos').checked;bots=allBots.slice(0,chaos?9:5);const nm=PN.slice().sort(()=>Math.random()-.5);
+ allBots.forEach((b,i)=>{const u=b.userData;b.visible=bots.includes(b);b.scale.y=1;u.r=null;u.dead=false;u.dieAt=u.doom=0;u.cd=2+Math.random()*4;u.bt=0;u.w=null;u.parts.forEach(m=>m.visible=true);u.oval.visible=false;u.chat.visible=false;u.lab.visible=chaos;drawLab(u.lab,nm[i],.55+Math.random()*.45,'#ffe9a8')});
+ bots.forEach((b,i)=>b.position.set(chaos?-14+i*3.5:-8+i*4,0,i%2?5:-5));PL.visible=chaos}
 function hit(id,why){if(seen[id]||roll>0)return;seen[id]=1;hits.push(why);flash=1.2;$('msg').textContent='HIT: '+why;
  if(hard){run=false;if(document.pointerLockElement)document.exitPointerLock();$('res').textContent='You died at '+Math.max(0,t).toFixed(1)+'s: '+why+'.';$('go').textContent='Try again';$('menu').hidden=false}}
 function addPuddle(x,z,i){const m=flat(mesh(new T.CircleGeometry(PR,32),mat(0xff8a2a,.5),x,0,z),.1+puddles.length*.001);puddles.push({x,z,m,born:t,id:'p'+i+'-'+puddles.length})}
 function start(){
  hints=$('hints').checked;compass.forEach(s=>s.visible=hints);hard=$('mode').value=='h';t=-3;run=true;hits=[];seen={};roll=cd=flash=0;speed=+$('spd').value;yaw=0;pitch=.75;
  puddles.forEach(p=>S.remove(p.m));puddles=[];
- P.position.set(0,0,8);bots.forEach(b=>b.userData.r=null);bots.forEach((b,i)=>b.position.set(-8+i*4,0,(i%2?5:-5)));
+ P.position.set(0,0,8);resetBots();
  walls.forEach(w=>{w.beams.forEach(b=>w.g.remove(b));w.beams=[];
   for(let u=-H+1+Math.random()*(GAP-1);u<H;u+=GAP){const b=new T.Group();w.g.add(b);
    mesh(new T.CylinderGeometry(.22,.22,14,8),mat(0xe9d5ff),0,7,0,b);
@@ -103,28 +115,29 @@ function dodge(){if(!run||roll>0)return;roll=.28}
 function lock(){try{const p=R.domElement.requestPointerLock();if(p)p.catch(()=>{})}catch(e){}}
 $('dodge').onpointerdown=e=>{e.preventDefault();dodge()};
 const NAMES={up:'Forward',down:'Back',left:'Left',right:'Right',dodge:'Dodge',restart:'Restart',menu:'Menu'},DEF={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',dodge:'Space',restart:'KeyR',menu:'KeyM'};
-let B={...DEF},wait=null;try{Object.assign(B,JSON.parse(localStorage.getItem('binds')))}catch(e){}
-const label=c=>c.replace(/^Key|^Digit/,'').replace('Mouse1','Middle click').replace('Mouse2','Right click').replace(/^Mouse/,'Mouse ');
+let B={...DEF},wait=null,lk='none yet';try{const saved=JSON.parse(localStorage.getItem('binds'));for(const a in DEF)if(typeof saved[a]=='string'&&saved[a])B[a]=saved[a]}catch(e){}
+const label=c=>({'Mouse0':'Left click','Mouse1':'Middle click','Mouse2':'Right click'}[c]||c.replace(/^Key|^Digit/,'').replace(/^Mouse/,'Mouse '));
 function draw(){$('again').textContent='Restart ('+label(B.restart)+')';$('mn').textContent='Menu ('+label(B.menu)+')';$('dodge').innerHTML='DODGE<br><small>'+label(B.dodge)+'</small>';
- $('binds').innerHTML='<b>Key binds</b><br>'+Object.keys(NAMES).map(a=>'<p>'+NAMES[a]+' <button data-a="'+a+'">'+(wait==a?'Press a key…':label(B[a]))+'</button></p>').join('')+'<button data-a="reset">Reset</button> <button data-a="close">Done</button>'}
+ $('binds').innerHTML='<b>Key binds</b><br>'+Object.keys(NAMES).map(a=>'<p>'+NAMES[a]+' <button data-a="'+a+'">'+(wait==a?'Press a key…':label(B[a]))+'</button></p>').join('')+'<p style="font-size:12px;opacity:.7">Last key seen: '+lk+'</p><button data-a="reset">Reset</button> <button data-a="close">Done</button>'}
 function save(){try{localStorage.setItem('binds',JSON.stringify(B))}catch(e){}}
 draw();
+function assign(code){if(code!='Escape'&&code){for(const a in B)if(B[a]==code)B[a]=B[wait];B[wait]=code;save()}wait=null;keys={};draw()}
 $('opt').onclick=()=>{$('binds').hidden=false;wait=null;draw();if(document.pointerLockElement)document.exitPointerLock()};
 $('binds').onclick=e=>{const a=e.target.dataset.a;if(!a)return;e.target.blur();
  if(a=='close'){$('binds').hidden=true;wait=null;keys={};return}
  if(a=='reset'){B={...DEF};save();wait=null}else wait=a;draw()};
 function press(c){keys[c]=1;if(c==B.dodge)dodge();if(c==B.restart){start();lock()}if(c==B.menu)$('mn').onclick()}
-addEventListener('keydown',e=>{if(e.ctrlKey&&!/Control/.test(e.code)||e.metaKey)return;
- if(wait){e.preventDefault();return assign(e.code)}
+addEventListener('keydown',e=>{lk=e.code+' / '+e.key;if(!$('binds').hidden&&!wait)draw();if(e.ctrlKey&&!/Control/.test(e.code)||e.metaKey)return;
+ if(wait){e.preventDefault();e.stopPropagation();return assign(e.code||e.key)}
  if(!$('binds').hidden)return;
  if(Object.values(B).includes(e.code)){e.preventDefault();if(!e.repeat)press(e.code)}},true);
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='Space')e.preventDefault()},true);
 addEventListener('mousedown',e=>{const c='Mouse'+e.button;
- if(wait){if(e.button){e.preventDefault();assign(c)}return}
+ if(wait){e.preventDefault();e.stopPropagation();return assign(c)}
  if($('binds').hidden&&e.target==R.domElement&&Object.values(B).includes(c)){e.preventDefault();press(c)}});
 addEventListener('mouseup',e=>keys['Mouse'+e.button]=0);addEventListener('blur',()=>keys={});
 let drag=false;
-R.domElement.onpointerdown=e=>{if(e.button)return;drag=true;if(e.pointerType=='mouse')lock()};
+R.domElement.onpointerdown=e=>{if(wait||e.button)return;drag=true;if(e.pointerType=='mouse')lock()};
 addEventListener('pointerup',()=>drag=false);addEventListener('contextmenu',e=>e.preventDefault());
 let last=null;
 addEventListener('pointermove',e=>{const locked=document.pointerLockElement;
@@ -142,22 +155,27 @@ function step(dt){
  const v=roll>0?27:l?9:0,d=roll>0?rd:[mx,mz],p=P.position;
  p.x=Math.max(-H+.5,Math.min(H-.5,p.x+d[0]*v*dt));p.z=Math.max(-H+.5,Math.min(H-.5,p.z+d[1]*v*dt));
  P.scale.y=roll>0?.55:1;
- bots.forEach(b=>{const r=b.userData.r;b.scale.y=1;if(!r||t<r.t0)return;r.e+=dt;b.scale.y=.55;b.rotation.y=Math.atan2(-r.d[0],-r.d[1]);const q=b.position;
+ bots.forEach(b=>{const r=b.userData.r;b.scale.y=1;if(b.userData.dead||!r||t<r.t0)return;r.e+=dt;b.scale.y=.55;b.rotation.y=Math.atan2(-r.d[0],-r.d[1]);const q=b.position;
   q.x=Math.max(-H+.5,Math.min(H-.5,q.x+r.d[0]*27*dt));q.z=Math.max(-H+.5,Math.min(H-.5,q.z+r.d[1]*27*dt));if(r.e>=.28)b.userData.r=null});
  line.visible=blast.visible=false;let fo=false,call=t<0?'Starting in '+Math.ceil(-t):'';
  LINES.forEach((L,i)=>{const s=t-i*3.9;if(s<0||s>=2.5){
    if(s>=2.5&&!seen['drop'+i]){seen['drop'+i]=1;
-    if(Math.abs(p.x*L.d[1]-p.z*L.d[0])/Math.hypot(...L.d)>=HW)hit('b'+i,'outside the line when it pulsed');addPuddle(p.x,p.z,i);bots.forEach(b=>{addPuddle(b.position.x,b.position.z,i);const n=Math.hypot(...L.d),nx=-L.d[1]/n,nz=L.d[0]/n,o=b.position.x*nx+b.position.z*nz,side=Math.abs(o)>.5?Math.sign(o):(Math.random()<.5?1:-1);b.userData.r={t0:t+.08+Math.random()*.15,d:[nx*side,nz*side],e:0}})}return}
+    if(Math.abs(p.x*L.d[1]-p.z*L.d[0])/Math.hypot(...L.d)>=HW)hit('b'+i,'outside the line when it pulsed');addPuddle(p.x,p.z,i);bots.forEach(b=>{const u=b.userData;if(u.dead)return;if(u.doom){u.doom=0;die(b);return}addPuddle(b.position.x,b.position.z,i);if(chaos&&Math.random()<.02){u.dieAt=t+FUSE+.02;return}const n=Math.hypot(...L.d),nx=-L.d[1]/n,nz=L.d[0]/n,o=b.position.x*nx+b.position.z*nz,side=Math.abs(o)>.5?Math.sign(o):(Math.random()<.5?1:-1);u.r={t0:t+.08+Math.random()*.15,d:[nx*side,nz*side],e:0}})}return}
   const a=Math.atan2(-L.d[1],L.d[0]),n=Math.hypot(...L.d),off=Math.abs(p.x*L.d[1]-p.z*L.d[0])/n,inside=off<HW;
   line.visible=true;if(s>=.5)fo=true;line.rotation.z=a;
   lineM.color.set(s<.8?0xff3355:0x35e08a);lineM.opacity=s<.8?.3+.4*s:.55;
   call=s<.8?L.n+': WAIT':'GET IN · dodge on the pulse';
   if(s>=.8&&s<1&&inside)lineM.color.set(0xffffff);
   if(s>=.8&&s<.95&&inside)hit('s'+i,'entered before the line strike finished');
-  bots.forEach((b,k)=>{const u=(b.position.x*L.d[0]+b.position.z*L.d[1])/n,w=(k-2)*3.5;
-   const tx=s<.95?u*L.d[0]/n-L.d[1]/n*4:w*L.d[0]/n,tz=s<.95?u*L.d[1]/n+L.d[0]/n*4:w*L.d[1]/n;
+  if(chaos&&s>=1&&!seen['f'+i]){seen['f'+i]=1;bots.forEach(b=>{if(!b.userData.dead&&Math.random()<.015)b.userData.doom=1})}
+  bots.forEach((b,k)=>{const u=b.userData;if(u.dead||chaos&&s<.6)return;const along=(b.position.x*L.d[0]+b.position.z*L.d[1])/n,w=(k-(bots.length-1)/2)*(chaos?3:3.5),off=u.doom?10:s<.95?4:0,m=s<.95?along:w;
+   const tx=m*L.d[0]/n-L.d[1]/n*off,tz=m*L.d[1]/n+L.d[0]/n*off;
    b.position.x+=(tx-b.position.x)*Math.min(1,6*dt);b.position.z+=(tz-b.position.z)*Math.min(1,6*dt)})});
- fol.forEach((g,k)=>{g.visible=fo;const o=k?bots[k-1]:P;g.position.set(o.position.x,0,o.position.z)});
+ bots.forEach(b=>{const u=b.userData;if(u.dead)return;if(u.dieAt&&t>=u.dieAt){u.dieAt=0;die(b);return}
+  if(chaos){u.cd-=dt;u.bt-=dt;if(u.cd<=0){u.cd=3+Math.random()*7;say(b)}if(u.bt<=0)u.chat.visible=false;
+   if(!fo&&!u.r){const q=b.position;if(!u.w||u.w.t<=0||Math.hypot(u.w.x-q.x,u.w.z-q.z)<.5)u.w={x:Math.max(-H+2,Math.min(H-2,q.x+(Math.random()-.5)*16)),z:Math.max(-H+2,Math.min(H-2,q.z+(Math.random()-.5)*16)),t:.6+Math.random()};u.w.t-=dt;
+    const dx=u.w.x-q.x,dz=u.w.z-q.z,d=Math.hypot(dx,dz)||1,v=Math.min(7*dt,d);q.x+=dx/d*v;q.z+=dz/d*v;b.rotation.y=Math.atan2(-dx,-dz)}}});
+ fol.forEach((g,k)=>{const o=k?bots[k-1]:P;g.visible=fo&&!!o&&(k===0||!o.userData.dead);if(o)g.position.set(o.position.x,0,o.position.z)});
  LINES.forEach((L,i)=>{const e=t-i*3.9-2.5;if(e>=0&&e<.2){blast.visible=true;blast.rotation.y=Math.atan2(-L.d[1],L.d[0]);blastM.opacity=.75*(1-e/.2)}});
  puddles.forEach(q=>{const age=t-q.born;q.m.visible=age<FUSE+.08;
   if(age<FUSE)return;q.m.material.color.set(0xb026ff);
@@ -165,7 +183,8 @@ function step(dt){
  walls.forEach((w,i)=>{const s=t-2.7-i*3.9;w.g.visible=s>=-1.7&&s<=TRAVEL;if(!w.g.visible)return;
   const along=-H+2*H*Math.max(0,s)/TRAVEL;
   w.beams.forEach((b,k)=>{const u=b.userData.u,x=w.d[0]*along+Math.abs(w.d[1])*u,z=w.d[1]*along+Math.abs(w.d[0])*u;
-   b.position.set(x,0,z);b.scale.set(s<0?.4:1,1,s<0?.4:1);if(s>=0&&Math.hypot(p.x-x,p.z-z)<1.3)hit('w'+i,w.n+' lasers')})});
+   b.position.set(x,0,z);b.scale.set(s<0?.4:1,1,s<0?.4:1);if(s>=0&&Math.hypot(p.x-x,p.z-z)<1.3)hit('w'+i,w.n+' lasers')});
+  if(chaos&&s>=0&&!seen['lw'+i]){seen['lw'+i]=1;const living=bots.filter(b=>!b.userData.dead);if(living.length&&Math.random()<.2)living[Math.random()*living.length|0].userData.dieAt=t+.4+Math.random()*1.5}});
  flash-=dt;$('msg').hidden=false;if(flash<=0)$('msg').textContent=hints||t<0?call:'';$('msg').hidden=!$('msg').textContent;
  if(t>18){run=false;$('msg').hidden=true;if(document.pointerLockElement)document.exitPointerLock();
   $('res').textContent=hits.length?'Hit '+hits.length+' time(s): '+hits.join('; '):'Clean run! No hits.';$('go').textContent='Try again';$('menu').hidden=false}
