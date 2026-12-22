@@ -82,7 +82,7 @@ const pl=new T.PointLight(0xa66bff,1.2,70);pl.position.set(0,12,H+4);S.add(pl);
 /* Timings from the clip: a line every 3.9 s, blast +1.6 s, gone +2.5 s */
 const LINES=[{n:'West to East',d:[1,0]},{n:'Southwest to Northeast',d:[1,-1]},{n:'North to South',d:[0,1]},{n:'Southeast to Northwest',d:[1,1]},{n:'East to West',d:[-1,0]},{n:'Northeast to Southwest',d:[-1,1]},{n:'South to North',d:[0,-1]},{n:'Northwest to Southeast',d:[-1,-1]}];
 const WALLS=[{n:'North',d:[0,1]},{n:'East',d:[-1,0]},{n:'West',d:[1,0]},{n:'South',d:[0,-1]},{n:'North',d:[0,1]},{n:'East',d:[-1,0]},{n:'West',d:[1,0]},{n:'South',d:[0,-1]}];
-const GAP=4.5,HW=2.3,PR=3;let TRAVEL=2.5,FUSE=.4,K=1,GP=3.9,WG=3.9,NL=4,ult=false;
+const GAP=4.5,HW=2.3,PR=3;let TRAVEL=2.5,FUSE=.4,K=1,GP=3.9,WG=3.9,NL=4,ult=false;const SAFE_AT=1.25,WALL_START=3.9;
 function sweep(w,u,al,p){const d=w.d,pa=d[0]?p.x*d[0]:p.z*d[1],pl=d[0]?p.z:p.x,pv=w.pv==null?al:w.pv,lo=Math.min(pv,al),hi=Math.max(pv,al);return Math.hypot(pa-Math.max(lo,Math.min(hi,pa)),pl-u)}
 const fol=[...Array(10)].map(()=>{const g=new T.Group();S.add(g);flat(mesh(new T.RingGeometry(PR-.2,PR,40),mat(0xff9a3a,.85),0,0,0,g),.11);flat(mesh(new T.CircleGeometry(PR,40),mat(0xff8a2a,.16),0,0,0,g),.105);g.userData.inn=flat(mesh(new T.CircleGeometry(PR,40),mat(0xffa040,.55),0,0,0,g),.115);g.visible=false;return g});
 const lineM=mat(0x8a2be2,.6),line=flat(mesh(new T.PlaneGeometry(90,2*HW),lineM),.04);
@@ -164,7 +164,7 @@ function step(dt,rdt){
    if(s>=2.5&&!seen['drop'+i]){seen['drop'+i]=1;
     if(Math.abs(p.x*L.d[1]-p.z*L.d[0])/Math.hypot(...L.d)>=HW)hit('b'+i,'outside the line when it pulsed');addPuddle(p.x,p.z,i);bots.forEach(b=>{const u=b.userData;if(u.dead)return;if(u.doom){u.doom=0;die(b);return}addPuddle(b.position.x,b.position.z,i);if(chaos&&Math.random()<.02){u.dieAt=t+FUSE+.02;return}const n=Math.hypot(...L.d),nx=-L.d[1]/n,nz=L.d[0]/n,o=b.position.x*nx+b.position.z*nz,side=Math.abs(o)>.5?Math.sign(o):(Math.random()<.5?1:-1);u.r={t0:t+(.08+Math.random()*.15)*K,d:[nx*side,nz*side],e:0}})}return}
   const a=Math.atan2(-L.d[1],L.d[0]),n=Math.hypot(...L.d),off=Math.abs(p.x*L.d[1]-p.z*L.d[0])/n,inside=off<HW;
-  line.visible=true;if(s>=.5){fo=true;fs=s}lineIn.visible=s<.8;lineIn.scale.y=Math.max(.02,s/.8);line.rotation.z=a;
+  line.visible=true;if(s>=SAFE_AT){fo=true;fs=s}lineIn.visible=s<SAFE_AT;lineIn.scale.y=Math.max(.02,s/SAFE_AT);line.rotation.z=a;
   lineM.color.set(s<.8?0xff8a1a:0x9b4dff);lineM.opacity=s<.8?.3+.4*s:.55;
   call=s<.8?L.n+': WAIT':'GET IN · dodge on the pulse';
   if(s>=.8&&s<1&&inside)lineM.color.set(0xffffff);
@@ -179,16 +179,16 @@ function step(dt,rdt){
     const dx=u.w.x-q.x,dz=u.w.z-q.z,d=Math.hypot(dx,dz)||1,v=Math.min(7*dt,d);q.x+=dx/d*v;q.z+=dz/d*v;b.rotation.y=Math.atan2(-dx,-dz)}}});
  fol.forEach((g,k)=>{const o=k?bots[k-1]:P;g.visible=fo&&!!o&&(k===0||!o.userData.dead);if(o)g.position.set(o.position.x,0,o.position.z);g.userData.inn.scale.setScalar(Math.max(.02,(fs-.5)/2.4))});
  LINES.slice(0,NL).forEach((L,i)=>{const e=(t-i*GP)/K-2.5;if(e>=0&&e<.2){blast.visible=true;blast.rotation.y=Math.atan2(-L.d[1],L.d[0]);blastM.opacity=.75*(1-e/.2)}});
- puddles.forEach(q=>{const age=t-q.born;q.m.visible=age<FUSE+.08;q.inn.scale.setScalar(Math.max(.02,Math.min(1,(2+age)/(2+FUSE))));
+ puddles.forEach(q=>{const age=t-q.born;q.m.visible=age<FUSE+.08;q.inn.scale.setScalar(.833+.167*Math.min(1,age/FUSE));
   if(age<FUSE)return;q.m.material.color.set(0xb026ff);q.m.material.opacity=.8;q.inn.material.color.set(0xe09bff);
   if(!q.d&&(q.d=1)&&Math.hypot(p.x-q.x,p.z-q.z)<PR)hit(q.id.split('-')[0],'caught in a puddle')});
- walls.slice(0,NL).forEach((w,i)=>{const s=(t-i*WG)/K-2.7;w.g.visible=s>=-1.7&&s<=TRAVEL;if(!w.g.visible)return;
+ walls.slice(0,NL).forEach((w,i)=>{const s=(t-i*WG)/K-WALL_START;w.g.visible=s>=-1.7&&s<=TRAVEL;if(!w.g.visible)return;
   const along=-H+2*H*Math.max(0,s)/TRAVEL;
   w.beams.forEach((b,k)=>{const u=b.userData.u,x=w.d[0]*along+Math.abs(w.d[1])*u,z=w.d[1]*along+Math.abs(w.d[0])*u;
    b.position.set(x,0,z);b.scale.set(s<0?.4:1,1,s<0?.4:1);if(s>=0&&sweep(w,u,along,p)<1.3)hit('w'+i,w.n+' lasers')});w.pv=along;
   if(chaos&&s>=0&&!seen['lw'+i]){seen['lw'+i]=1;const living=bots.filter(b=>!b.userData.dead);if(living.length&&Math.random()<.2)living[Math.random()*living.length|0].userData.dieAt=t+.4+Math.random()*1.5}});
  flash-=dt;$('msg').hidden=false;if(flash<=0)$('msg').textContent=hints||t<0?call:'';$('msg').hidden=!$('msg').textContent;
- if(t>Math.max((NL-1)*GP+2.5*K+1,(NL-1)*WG+(2.7+TRAVEL)*K)+1.4){run=false;$('msg').hidden=true;if(document.pointerLockElement)document.exitPointerLock();
+ if(t>Math.max((NL-1)*GP+2.5*K+1,(NL-1)*WG+(WALL_START+TRAVEL)*K)+1.4){run=false;$('msg').hidden=true;if(document.pointerLockElement)document.exitPointerLock();
   $('res').textContent=hits.length?'Hit '+hits.length+' time(s): '+hits.join('; '):'Clean run! No hits.';$('go').textContent='Try again';$('menu').hidden=false}
 }
 let prev=performance.now();
