@@ -15,8 +15,7 @@ button,select{font:inherit;color:#fff;background:#3b2a86;border:1px solid #9b7bf
 #dodge{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:88px;height:88px;border-radius:50%}
 </style></head><body>
 <div id="hud" class="p"></div><div id="msg" class="p" hidden></div>
-<div id="menu" class="p"><b style="font-size:18px">Ludra Zikel Simulator · Release 1.4</b>
-<p>Fixed death ovals · Added visual effects for AOEs</p>
+<div id="menu" class="p"><b style="font-size:18px">Ludra Zikel Simulator</b>
 <p id="res">Default: WASD move, Space dodge, R restart, M menu · mouse look (click to lock, or drag) · wheel zoom · Esc frees the mouse</p>
 <p>Wait for the line to strike, step in, survive the blast, and dodge out as the outside pulses, before the puddles explode. Weave through the laser gaps.</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px"><select id="mode"><option value="p">Practice (count hits)</option><option value="h">Hardcore (1 hit = death)</option></select>
@@ -53,13 +52,13 @@ function hero(color){const g=new T.Group();S.add(g);
  mesh(new T.BoxGeometry(.12,.12,1.3),mat(0xbbeeff),.55,1,-.3,g);return g}
 const P=hero(0x33d6ff);flat(mesh(new T.RingGeometry(.7,.85,32),mat(0x7dffb0),0,0,0,P),.06);
 const allBots=[...Array(9)].map(()=>hero(0x666f99));let bots=allBots.slice(0,5),chaos=false;
-const PN=['Floor Kisser','RMT Omegawhale','Toxic Cleric','Negative Kina Enjoyer','Fart Smeller','F2P Peasant','Pay2Win Paladin','Lag Enjoyer','Cooldown Forgetter'];
+const PN=['Floor Kisser','RMT Omegawhale','Toxic Cleric','Negative Kina Enjoyer','Fart Smeller','F2P Peasant','Pay2Win Templar','Lag Enjoyer','Cooldown Forgetter'];
 const CHAT=['gg','lag','who has res?','healer diff','wipe incoming','my ping is 400','brb afk','nice dodge','was that the mech?','git gud','LFG?','ez','dps check?','pls carry','rip','buff me pls','cat on keyboard','why am I dead','gg go next','nerf this boss','omg lag','sorry my bad','link gear?','potion pls'];
 function mkSprite(w,h){const c=document.createElement('canvas');c.width=384;c.height=64;const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(w,h,1);s.renderOrder=10;return s}
 function drawLab(s,name,pct,col){const c=s.material.map.image,g=c.getContext('2d');g.clearRect(0,0,384,64);g.font='bold 24px sans-serif';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#000';g.fillStyle=col;g.strokeText(name,192,26);g.fillText(name,192,26);g.fillStyle='#000c';g.fillRect(62,36,260,16);g.fillStyle='#3ddc5a';g.fillRect(64,38,256*pct,12);s.material.map.needsUpdate=true}
 function say(b){const u=b.userData,c=u.chat.material.map.image,g=c.getContext('2d');g.clearRect(0,0,384,64);g.fillStyle='#fffffff0';g.beginPath();(g.roundRect||g.rect).call(g,8,6,368,44,14);g.fill();g.fillStyle='#111';g.font='bold 24px sans-serif';g.textAlign='center';g.fillText(CHAT[Math.random()*CHAT.length|0],192,38);u.chat.material.map.needsUpdate=true;u.chat.visible=true;u.bt=2.5+Math.random()*1.5}
 function die(b){const u=b.userData;if(u.dead)return;u.dead=true;u.r=null;u.parts.forEach(m=>m.visible=false);u.lab.visible=u.chat.visible=false;u.oval.material.color.set(Math.random()<.5?0x000000:0xffffff);u.oval.visible=true;b.scale.y=1}
-allBots.forEach((b,i)=>{const u=b.userData;u.parts=b.children.slice();u.lab=mkSprite(7,1.17);u.lab.position.y=3.4;u.lab.visible=false;b.add(u.lab);u.chat=mkSprite(7.5,1.25);u.chat.position.y=4.8;u.chat.renderOrder=11;u.chat.visible=false;b.add(u.chat);u.oval=mesh(new T.SphereGeometry(1,16,10),mat(0x000000),0,.2,0,b);u.oval.scale.set(1.5,.2,1);u.oval.visible=false;b.visible=i<5});
+allBots.forEach((b,i)=>{const u=b.userData;u.parts=b.children.slice();u.lab=mkSprite(7,1.17);u.lab.position.y=3.4;u.lab.visible=false;b.add(u.lab);u.chat=mkSprite(7.5,1.25);u.chat.position.y=4.8;u.chat.renderOrder=11;u.chat.visible=false;b.add(u.chat);u.oval=mesh(new T.SphereGeometry(1,24,16),new T.MeshStandardMaterial({color:0,roughness:.35,metalness:.1}),0,1.5,0,b);u.oval.scale.set(.85,1.5,.85);u.oval.visible=false;b.visible=i<5});
 const PL=mkSprite(7,1.17);PL.position.y=3.4;PL.visible=false;P.add(PL);drawLab(PL,'Gigawhale',1,'#7fe9ff');
 
 /* Dragon on a golden disc beyond the south edge, facing the arena */
@@ -84,8 +83,9 @@ const pl=new T.PointLight(0xa66bff,1.2,70);pl.position.set(0,12,H+4);S.add(pl);
 const LINES=[{n:'West to East',d:[1,0]},{n:'Southwest to Northeast',d:[1,-1]},{n:'North to South',d:[0,1]},{n:'Southeast to Northwest',d:[1,1]}];
 const WALLS=[{n:'North',d:[0,1]},{n:'East',d:[-1,0]},{n:'West',d:[1,0]},{n:'South',d:[0,-1]}];
 const GAP=4.5,TRAVEL=2.2,HW=2.3,PR=3,FUSE=.4;
-const fol=[...Array(10)].map(()=>{const g=new T.Group();S.add(g);flat(mesh(new T.RingGeometry(PR-.2,PR,40),mat(0xff9a3a,.85),0,0,0,g),.11);flat(mesh(new T.CircleGeometry(PR,40),mat(0xff8a2a,.16),0,0,0,g),.105);g.visible=false;return g});
+const fol=[...Array(10)].map(()=>{const g=new T.Group();S.add(g);flat(mesh(new T.RingGeometry(PR-.2,PR,40),mat(0xff9a3a,.85),0,0,0,g),.11);flat(mesh(new T.CircleGeometry(PR,40),mat(0xff8a2a,.16),0,0,0,g),.105);g.userData.inn=flat(mesh(new T.CircleGeometry(PR,40),mat(0xffa040,.55),0,0,0,g),.115);g.visible=false;return g});
 const lineM=mat(0x8a2be2,.6),line=flat(mesh(new T.PlaneGeometry(90,2*HW),lineM),.04);
+const lineIn=mesh(new T.PlaneGeometry(90,2*HW),mat(0xffb347,.8),0,0,.01,line);
 const blast=new T.Group(),blastM=mat(0x49b6ff,.6);S.add(blast);blast.visible=false;R.localClippingEnabled=true;
 blastM.clippingPlanes=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>new T.Plane(new T.Vector3(x,0,z),H));
 for(const k of[-1,1])flat(mesh(new T.PlaneGeometry(90,40),blastM,0,0,k*(HW+20),blast),.08);
@@ -96,7 +96,7 @@ function resetBots(){chaos=$('chaos').checked;bots=allBots.slice(0,chaos?9:5);co
  bots.forEach((b,i)=>b.position.set(chaos?-14+i*3.5:-8+i*4,0,i%2?5:-5));PL.visible=chaos}
 function hit(id,why){if(seen[id]||roll>0)return;seen[id]=1;hits.push(why);flash=1.2;$('msg').textContent='HIT: '+why;
  if(hard){run=false;if(document.pointerLockElement)document.exitPointerLock();$('res').textContent='You died at '+Math.max(0,t).toFixed(1)+'s: '+why+'.';$('go').textContent='Try again';$('menu').hidden=false}}
-function addPuddle(x,z,i){const m=flat(mesh(new T.CircleGeometry(PR,32),mat(0xff8a2a,.5),x,0,z),.1+puddles.length*.001);puddles.push({x,z,m,born:t,id:'p'+i+'-'+puddles.length})}
+function addPuddle(x,z,i){const m=flat(mesh(new T.CircleGeometry(PR,32),mat(0xff8a2a,.22),x,0,z),.1+puddles.length*.001);mesh(new T.RingGeometry(PR-.2,PR,40),mat(0xff9a3a,.85),0,0,.01,m);const inn=mesh(new T.CircleGeometry(PR,32),mat(0xffa040,.6),0,0,.02,m);puddles.push({x,z,m,inn,born:t,id:'p'+i+'-'+puddles.length})}
 function start(){
  hints=$('hints').checked;compass.forEach(s=>s.visible=hints);hard=$('mode').value=='h';t=-3;run=true;hits=[];seen={};roll=cd=flash=0;speed=+$('spd').value;yaw=0;pitch=.75;
  puddles.forEach(p=>S.remove(p.m));puddles=[];
@@ -158,13 +158,13 @@ function step(dt){
  P.scale.y=roll>0?.55:1;
  bots.forEach(b=>{const r=b.userData.r;b.scale.y=1;if(b.userData.dead||!r||t<r.t0)return;r.e+=dt;b.scale.y=.55;b.rotation.y=Math.atan2(-r.d[0],-r.d[1]);const q=b.position;
   q.x=Math.max(-H+.5,Math.min(H-.5,q.x+r.d[0]*27*dt));q.z=Math.max(-H+.5,Math.min(H-.5,q.z+r.d[1]*27*dt));if(r.e>=.28)b.userData.r=null});
- line.visible=blast.visible=false;let fo=false,call=t<0?'Starting in '+Math.ceil(-t):'';
+ line.visible=blast.visible=false;let fo=false,fs=0,call=t<0?'Starting in '+Math.ceil(-t):'';
  LINES.forEach((L,i)=>{const s=t-i*3.9;if(s<0||s>=2.5){
    if(s>=2.5&&!seen['drop'+i]){seen['drop'+i]=1;
     if(Math.abs(p.x*L.d[1]-p.z*L.d[0])/Math.hypot(...L.d)>=HW)hit('b'+i,'outside the line when it pulsed');addPuddle(p.x,p.z,i);bots.forEach(b=>{const u=b.userData;if(u.dead)return;if(u.doom){u.doom=0;die(b);return}addPuddle(b.position.x,b.position.z,i);if(chaos&&Math.random()<.02){u.dieAt=t+FUSE+.02;return}const n=Math.hypot(...L.d),nx=-L.d[1]/n,nz=L.d[0]/n,o=b.position.x*nx+b.position.z*nz,side=Math.abs(o)>.5?Math.sign(o):(Math.random()<.5?1:-1);u.r={t0:t+.08+Math.random()*.15,d:[nx*side,nz*side],e:0}})}return}
   const a=Math.atan2(-L.d[1],L.d[0]),n=Math.hypot(...L.d),off=Math.abs(p.x*L.d[1]-p.z*L.d[0])/n,inside=off<HW;
-  line.visible=true;if(s>=.5)fo=true;line.rotation.z=a;
-  lineM.color.set(s<.8?0xff3355:0x35e08a);lineM.opacity=s<.8?.3+.4*s:.55;
+  line.visible=true;if(s>=.5){fo=true;fs=s}lineIn.visible=s<.8;lineIn.scale.y=Math.max(.02,s/.8);line.rotation.z=a;
+  lineM.color.set(s<.8?0xff8a1a:0x9b4dff);lineM.opacity=s<.8?.3+.4*s:.55;
   call=s<.8?L.n+': WAIT':'GET IN · dodge on the pulse';
   if(s>=.8&&s<1&&inside)lineM.color.set(0xffffff);
   if(s>=.8&&s<.95&&inside)hit('s'+i,'entered before the line strike finished');
@@ -176,10 +176,10 @@ function step(dt){
   if(chaos){u.cd-=dt;u.bt-=dt;if(u.cd<=0){u.cd=3+Math.random()*7;say(b)}if(u.bt<=0)u.chat.visible=false;
    if(!fo&&!u.r){const q=b.position;if(!u.w||u.w.t<=0||Math.hypot(u.w.x-q.x,u.w.z-q.z)<.5)u.w={x:Math.max(-H+2,Math.min(H-2,q.x+(Math.random()-.5)*16)),z:Math.max(-H+2,Math.min(H-2,q.z+(Math.random()-.5)*16)),t:.6+Math.random()};u.w.t-=dt;
     const dx=u.w.x-q.x,dz=u.w.z-q.z,d=Math.hypot(dx,dz)||1,v=Math.min(7*dt,d);q.x+=dx/d*v;q.z+=dz/d*v;b.rotation.y=Math.atan2(-dx,-dz)}}});
- fol.forEach((g,k)=>{const o=k?bots[k-1]:P;g.visible=fo&&!!o&&(k===0||!o.userData.dead);if(o)g.position.set(o.position.x,0,o.position.z)});
+ fol.forEach((g,k)=>{const o=k?bots[k-1]:P;g.visible=fo&&!!o&&(k===0||!o.userData.dead);if(o)g.position.set(o.position.x,0,o.position.z);g.userData.inn.scale.setScalar(Math.max(.02,(fs-.5)/(2+FUSE)))});
  LINES.forEach((L,i)=>{const e=t-i*3.9-2.5;if(e>=0&&e<.2){blast.visible=true;blast.rotation.y=Math.atan2(-L.d[1],L.d[0]);blastM.opacity=.75*(1-e/.2)}});
- puddles.forEach(q=>{const age=t-q.born;q.m.visible=age<FUSE+.08;
-  if(age<FUSE)return;q.m.material.color.set(0xb026ff);
+ puddles.forEach(q=>{const age=t-q.born;q.m.visible=age<FUSE+.08;q.inn.scale.setScalar(Math.max(.02,Math.min(1,(2+age)/(2+FUSE))));
+  if(age<FUSE)return;q.m.material.color.set(0xb026ff);q.m.material.opacity=.8;q.inn.material.color.set(0xe09bff);
   if(!q.d&&(q.d=1)&&Math.hypot(p.x-q.x,p.z-q.z)<PR)hit(q.id.split('-')[0],'caught in a puddle')});
  walls.forEach((w,i)=>{const s=t-2.7-i*3.9;w.g.visible=s>=-1.7&&s<=TRAVEL;if(!w.g.visible)return;
   const along=-H+2*H*Math.max(0,s)/TRAVEL;
