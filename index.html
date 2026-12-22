@@ -19,7 +19,7 @@ button,select{font:inherit;color:#fff;background:#3b2a86;border:1px solid #9b7bf
 <p id="res">Default: WASD move, Space dodge, R restart, M menu · mouse look (click to lock, or drag) · wheel zoom · Esc frees the mouse</p>
 <p>Wait for the line to strike, step in, survive the blast, and dodge out as the outside pulses, before the puddles explode. Weave through the laser gaps.</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px"><select id="mode"><option value="p">Practice (count hits)</option><option value="h">Hardcore (1 hit = death)</option></select>
-<select id="spd"><option value="0.6">Speed (60%)</option><option value="0.8">Speed (80%)</option><option value="1" selected>Speed (100%)</option></select>
+<select id="spd"><option value="0.6">Speed (60%)</option><option value="0.8">Speed (80%)</option><option value="1" selected>Speed (100%)</option><option value="u">Ultimate</option></select>
 <label style="align-self:center"><input type="checkbox" id="hints" checked> Show hints</label>
 <label style="align-self:center"><input type="checkbox" id="chaos"> Chaos mode</label>
 <button id="go">Start</button></div></div>
@@ -80,9 +80,10 @@ for(let i=0;i<7;i++)mesh(new T.SphereGeometry(1.4-.17*i,10,8),dm,0,3.8-.1*i,5.5+
 const pl=new T.PointLight(0xa66bff,1.2,70);pl.position.set(0,12,H+4);S.add(pl);
 
 /* Timings from the clip: a line every 3.9 s, blast +1.6 s, gone +2.5 s */
-const LINES=[{n:'West to East',d:[1,0]},{n:'Southwest to Northeast',d:[1,-1]},{n:'North to South',d:[0,1]},{n:'Southeast to Northwest',d:[1,1]}];
-const WALLS=[{n:'North',d:[0,1]},{n:'East',d:[-1,0]},{n:'West',d:[1,0]},{n:'South',d:[0,-1]}];
-const GAP=4.5,TRAVEL=2.2,HW=2.3,PR=3,FUSE=.4;
+const LINES=[{n:'West to East',d:[1,0]},{n:'Southwest to Northeast',d:[1,-1]},{n:'North to South',d:[0,1]},{n:'Southeast to Northwest',d:[1,1]},{n:'East to West',d:[-1,0]},{n:'Northeast to Southwest',d:[-1,1]},{n:'South to North',d:[0,-1]},{n:'Northwest to Southeast',d:[-1,-1]}];
+const WALLS=[{n:'North',d:[0,1]},{n:'East',d:[-1,0]},{n:'West',d:[1,0]},{n:'South',d:[0,-1]},{n:'North',d:[0,1]},{n:'East',d:[-1,0]},{n:'West',d:[1,0]},{n:'South',d:[0,-1]}];
+const GAP=4.5,HW=2.3,PR=3;let TRAVEL=2.2,FUSE=.4,K=1,GP=3.9,WG=3.9,NL=4,ult=false;
+function sweep(w,u,al,p){const d=w.d,pa=d[0]?p.x*d[0]:p.z*d[1],pl=d[0]?p.z:p.x,pv=w.pv==null?al:w.pv,lo=Math.min(pv,al),hi=Math.max(pv,al);return Math.hypot(pa-Math.max(lo,Math.min(hi,pa)),pl-u)}
 const fol=[...Array(10)].map(()=>{const g=new T.Group();S.add(g);flat(mesh(new T.RingGeometry(PR-.2,PR,40),mat(0xff9a3a,.85),0,0,0,g),.11);flat(mesh(new T.CircleGeometry(PR,40),mat(0xff8a2a,.16),0,0,0,g),.105);g.userData.inn=flat(mesh(new T.CircleGeometry(PR,40),mat(0xffa040,.55),0,0,0,g),.115);g.visible=false;return g});
 const lineM=mat(0x8a2be2,.6),line=flat(mesh(new T.PlaneGeometry(90,2*HW),lineM),.04);
 const lineIn=mesh(new T.PlaneGeometry(90,2*HW),mat(0xffb347,.8),0,0,.01,line);
@@ -98,10 +99,10 @@ function hit(id,why){if(seen[id]||roll>0)return;seen[id]=1;hits.push(why);flash=
  if(hard){run=false;if(document.pointerLockElement)document.exitPointerLock();$('res').textContent='You died at '+Math.max(0,t).toFixed(1)+'s: '+why+'.';$('go').textContent='Try again';$('menu').hidden=false}}
 function addPuddle(x,z,i){const m=flat(mesh(new T.CircleGeometry(PR,32),mat(0xff8a2a,.22),x,0,z),.1+puddles.length*.001);mesh(new T.RingGeometry(PR-.2,PR,40),mat(0xff9a3a,.85),0,0,.01,m);const inn=mesh(new T.CircleGeometry(PR,32),mat(0xffa040,.6),0,0,.02,m);puddles.push({x,z,m,inn,born:t,id:'p'+i+'-'+puddles.length})}
 function start(){
- hints=$('hints').checked;compass.forEach(s=>s.visible=hints);hard=$('mode').value=='h';t=-3;run=true;hits=[];seen={};roll=cd=flash=0;speed=+$('spd').value;yaw=0;pitch=.75;
+ hints=$('hints').checked;compass.forEach(s=>s.visible=hints);hard=$('mode').value=='h';t=-3;run=true;hits=[];seen={};roll=cd=flash=0;const sv=$('spd').value;ult=sv=='u';speed=ult?1:+sv;K=ult?.5:1;GP=ult?1.95:3.9;WG=ult?1.2:3.9;TRAVEL=ult?5.2:2.2;NL=ult?8:4;FUSE=.4;yaw=0;pitch=.75;
  puddles.forEach(p=>S.remove(p.m));puddles=[];
  P.position.set(0,0,8);resetBots();
- walls.forEach(w=>{w.beams.forEach(b=>w.g.remove(b));w.beams=[];
+ walls.forEach(w=>{w.g.visible=false;w.pv=null;w.beams.forEach(b=>w.g.remove(b));w.beams=[];
   for(let u=-H+1+Math.random()*(GAP-1);u<H;u+=GAP){const b=new T.Group();w.g.add(b);
    mesh(new T.CylinderGeometry(.22,.22,14,8),mat(0xe9d5ff),0,7,0,b);
    mesh(new T.CylinderGeometry(.6,.6,14,10,1,true),mat(0xa64bff,.3),0,7,0,b);
@@ -147,8 +148,8 @@ addEventListener('pointermove',e=>{const locked=document.pointerLockElement;
 addEventListener('pointerdown',e=>last=[e.clientX,e.clientY]);
 addEventListener('wheel',e=>dist=Math.min(40,Math.max(10,dist+e.deltaY*.02)));
 
-function step(dt){
- t+=dt;roll-=dt;cd-=dt;
+function step(dt,rdt){
+ t+=dt;roll-=rdt;cd-=rdt;
  const f=(keys[B.up]?1:0)-(keys[B.down]?1:0),r=(keys[B.right]?1:0)-(keys[B.left]?1:0);
  let mx=-Math.sin(yaw)*f+Math.cos(yaw)*r,mz=-Math.cos(yaw)*f-Math.sin(yaw)*r;const l=Math.hypot(mx,mz);
  if(l){mx/=l;mz/=l;P.rotation.y=Math.atan2(-mx,-mz)}
@@ -159,9 +160,9 @@ function step(dt){
  bots.forEach(b=>{const r=b.userData.r;b.scale.y=1;if(b.userData.dead||!r||t<r.t0)return;r.e+=dt;b.scale.y=.55;b.rotation.y=Math.atan2(-r.d[0],-r.d[1]);const q=b.position;
   q.x=Math.max(-H+.5,Math.min(H-.5,q.x+r.d[0]*27*dt));q.z=Math.max(-H+.5,Math.min(H-.5,q.z+r.d[1]*27*dt));if(r.e>=.28)b.userData.r=null});
  line.visible=blast.visible=false;let fo=false,fs=0,call=t<0?'Starting in '+Math.ceil(-t):'';
- LINES.forEach((L,i)=>{const s=t-i*3.9;if(s<0||s>=2.5){
+ LINES.slice(0,NL).forEach((L,i)=>{const s=(t-i*GP)/K;if(s<0||s>=2.5){
    if(s>=2.5&&!seen['drop'+i]){seen['drop'+i]=1;
-    if(Math.abs(p.x*L.d[1]-p.z*L.d[0])/Math.hypot(...L.d)>=HW)hit('b'+i,'outside the line when it pulsed');addPuddle(p.x,p.z,i);bots.forEach(b=>{const u=b.userData;if(u.dead)return;if(u.doom){u.doom=0;die(b);return}addPuddle(b.position.x,b.position.z,i);if(chaos&&Math.random()<.02){u.dieAt=t+FUSE+.02;return}const n=Math.hypot(...L.d),nx=-L.d[1]/n,nz=L.d[0]/n,o=b.position.x*nx+b.position.z*nz,side=Math.abs(o)>.5?Math.sign(o):(Math.random()<.5?1:-1);u.r={t0:t+.08+Math.random()*.15,d:[nx*side,nz*side],e:0}})}return}
+    if(Math.abs(p.x*L.d[1]-p.z*L.d[0])/Math.hypot(...L.d)>=HW)hit('b'+i,'outside the line when it pulsed');addPuddle(p.x,p.z,i);bots.forEach(b=>{const u=b.userData;if(u.dead)return;if(u.doom){u.doom=0;die(b);return}addPuddle(b.position.x,b.position.z,i);if(chaos&&Math.random()<.02){u.dieAt=t+FUSE+.02;return}const n=Math.hypot(...L.d),nx=-L.d[1]/n,nz=L.d[0]/n,o=b.position.x*nx+b.position.z*nz,side=Math.abs(o)>.5?Math.sign(o):(Math.random()<.5?1:-1);u.r={t0:t+(.08+Math.random()*.15)*K,d:[nx*side,nz*side],e:0}})}return}
   const a=Math.atan2(-L.d[1],L.d[0]),n=Math.hypot(...L.d),off=Math.abs(p.x*L.d[1]-p.z*L.d[0])/n,inside=off<HW;
   line.visible=true;if(s>=.5){fo=true;fs=s}lineIn.visible=s<.8;lineIn.scale.y=Math.max(.02,s/.8);line.rotation.z=a;
   lineM.color.set(s<.8?0xff8a1a:0x9b4dff);lineM.opacity=s<.8?.3+.4*s:.55;
@@ -171,28 +172,28 @@ function step(dt){
   if(chaos&&s>=1&&!seen['f'+i]){seen['f'+i]=1;bots.forEach(b=>{if(!b.userData.dead&&Math.random()<.015)b.userData.doom=1})}
   bots.forEach((b,k)=>{const u=b.userData;if(u.dead||chaos&&s<.6)return;const along=(b.position.x*L.d[0]+b.position.z*L.d[1])/n,w=(k-(bots.length-1)/2)*(chaos?3:3.5),off=u.doom?10:s<.95?4:0,m=s<.95?along:w;
    const tx=m*L.d[0]/n-L.d[1]/n*off,tz=m*L.d[1]/n+L.d[0]/n*off;
-   b.position.x+=(tx-b.position.x)*Math.min(1,6*dt);b.position.z+=(tz-b.position.z)*Math.min(1,6*dt)})});
+   const lf=Math.min(1,6*dt/K);b.position.x+=(tx-b.position.x)*lf;b.position.z+=(tz-b.position.z)*lf})});
  bots.forEach(b=>{const u=b.userData;if(u.dead)return;if(u.dieAt&&t>=u.dieAt){u.dieAt=0;die(b);return}
   if(chaos){u.cd-=dt;u.bt-=dt;if(u.cd<=0){u.cd=3+Math.random()*7;say(b)}if(u.bt<=0)u.chat.visible=false;
    if(!fo&&!u.r){const q=b.position;if(!u.w||u.w.t<=0||Math.hypot(u.w.x-q.x,u.w.z-q.z)<.5)u.w={x:Math.max(-H+2,Math.min(H-2,q.x+(Math.random()-.5)*16)),z:Math.max(-H+2,Math.min(H-2,q.z+(Math.random()-.5)*16)),t:.6+Math.random()};u.w.t-=dt;
     const dx=u.w.x-q.x,dz=u.w.z-q.z,d=Math.hypot(dx,dz)||1,v=Math.min(7*dt,d);q.x+=dx/d*v;q.z+=dz/d*v;b.rotation.y=Math.atan2(-dx,-dz)}}});
- fol.forEach((g,k)=>{const o=k?bots[k-1]:P;g.visible=fo&&!!o&&(k===0||!o.userData.dead);if(o)g.position.set(o.position.x,0,o.position.z);g.userData.inn.scale.setScalar(Math.max(.02,(fs-.5)/(2+FUSE)))});
- LINES.forEach((L,i)=>{const e=t-i*3.9-2.5;if(e>=0&&e<.2){blast.visible=true;blast.rotation.y=Math.atan2(-L.d[1],L.d[0]);blastM.opacity=.75*(1-e/.2)}});
+ fol.forEach((g,k)=>{const o=k?bots[k-1]:P;g.visible=fo&&!!o&&(k===0||!o.userData.dead);if(o)g.position.set(o.position.x,0,o.position.z);g.userData.inn.scale.setScalar(Math.max(.02,(fs-.5)/2.4))});
+ LINES.slice(0,NL).forEach((L,i)=>{const e=(t-i*GP)/K-2.5;if(e>=0&&e<.2){blast.visible=true;blast.rotation.y=Math.atan2(-L.d[1],L.d[0]);blastM.opacity=.75*(1-e/.2)}});
  puddles.forEach(q=>{const age=t-q.born;q.m.visible=age<FUSE+.08;q.inn.scale.setScalar(Math.max(.02,Math.min(1,(2+age)/(2+FUSE))));
   if(age<FUSE)return;q.m.material.color.set(0xb026ff);q.m.material.opacity=.8;q.inn.material.color.set(0xe09bff);
   if(!q.d&&(q.d=1)&&Math.hypot(p.x-q.x,p.z-q.z)<PR)hit(q.id.split('-')[0],'caught in a puddle')});
- walls.forEach((w,i)=>{const s=t-2.7-i*3.9;w.g.visible=s>=-1.7&&s<=TRAVEL;if(!w.g.visible)return;
+ walls.slice(0,NL).forEach((w,i)=>{const s=(t-i*WG)/K-2.7;w.g.visible=s>=-1.7&&s<=TRAVEL;if(!w.g.visible)return;
   const along=-H+2*H*Math.max(0,s)/TRAVEL;
   w.beams.forEach((b,k)=>{const u=b.userData.u,x=w.d[0]*along+Math.abs(w.d[1])*u,z=w.d[1]*along+Math.abs(w.d[0])*u;
-   b.position.set(x,0,z);b.scale.set(s<0?.4:1,1,s<0?.4:1);if(s>=0&&Math.hypot(p.x-x,p.z-z)<1.3)hit('w'+i,w.n+' lasers')});
+   b.position.set(x,0,z);b.scale.set(s<0?.4:1,1,s<0?.4:1);if(s>=0&&sweep(w,u,along,p)<1.3)hit('w'+i,w.n+' lasers')});w.pv=along;
   if(chaos&&s>=0&&!seen['lw'+i]){seen['lw'+i]=1;const living=bots.filter(b=>!b.userData.dead);if(living.length&&Math.random()<.2)living[Math.random()*living.length|0].userData.dieAt=t+.4+Math.random()*1.5}});
  flash-=dt;$('msg').hidden=false;if(flash<=0)$('msg').textContent=hints||t<0?call:'';$('msg').hidden=!$('msg').textContent;
- if(t>18){run=false;$('msg').hidden=true;if(document.pointerLockElement)document.exitPointerLock();
+ if(t>Math.max((NL-1)*GP+2.5*K+1,(NL-1)*WG+(2.7+TRAVEL)*K)+1.4){run=false;$('msg').hidden=true;if(document.pointerLockElement)document.exitPointerLock();
   $('res').textContent=hits.length?'Hit '+hits.length+' time(s): '+hits.join('; '):'Clean run! No hits.';$('go').textContent='Try again';$('menu').hidden=false}
 }
 let prev=performance.now();
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(0,((now||prev)-prev)/1000));prev=now||prev;
- if(run&&$('binds').hidden)step(dt*speed);
+ if(run&&$('binds').hidden)step(dt*speed,dt);
  const p=P.position;C.position.set(p.x+Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,p.z+Math.cos(yaw)*Math.cos(pitch)*dist);C.lookAt(p.x,1,p.z);
  $('hud').innerHTML='Hits: <b>'+hits.length+'</b> · Dodge: <b>'+(roll>0?'dodging':'ready')+'</b>';
  dragon.position.y=Math.sin(prev/900)*.4;wingG.forEach(([w,s])=>w.rotation.z=s*(.3+.2*Math.sin(prev/700)));
