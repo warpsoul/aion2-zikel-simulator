@@ -82,7 +82,7 @@ const pl=new T.PointLight(0xa66bff,1.2,70);pl.position.set(0,12,H+4);S.add(pl);
 /* Timings from the clip: a line every 3.9 s, blast +1.6 s, gone +2.5 s */
 const LINES=[{n:'West to East',d:[1,0]},{n:'Southwest to Northeast',d:[1,-1]},{n:'North to South',d:[0,1]},{n:'Southeast to Northwest',d:[1,1]},{n:'East to West',d:[-1,0]},{n:'Northeast to Southwest',d:[-1,1]},{n:'South to North',d:[0,-1]},{n:'Northwest to Southeast',d:[-1,-1]}];
 const WALLS=[{n:'North',d:[0,1]},{n:'East',d:[-1,0]},{n:'West',d:[1,0]},{n:'South',d:[0,-1]},{n:'North',d:[0,1]},{n:'East',d:[-1,0]},{n:'West',d:[1,0]},{n:'South',d:[0,-1]}];
-const GAP=4.5,HW=2.3,PR=3;let TRAVEL=2.2,FUSE=.4,K=1,GP=3.9,WG=3.9,NL=4,ult=false;
+const GAP=4.5,HW=2.3,PR=3;let TRAVEL=2.5,FUSE=.4,K=1,GP=3.9,WG=3.9,NL=4,ult=false;
 function sweep(w,u,al,p){const d=w.d,pa=d[0]?p.x*d[0]:p.z*d[1],pl=d[0]?p.z:p.x,pv=w.pv==null?al:w.pv,lo=Math.min(pv,al),hi=Math.max(pv,al);return Math.hypot(pa-Math.max(lo,Math.min(hi,pa)),pl-u)}
 const fol=[...Array(10)].map(()=>{const g=new T.Group();S.add(g);flat(mesh(new T.RingGeometry(PR-.2,PR,40),mat(0xff9a3a,.85),0,0,0,g),.11);flat(mesh(new T.CircleGeometry(PR,40),mat(0xff8a2a,.16),0,0,0,g),.105);g.userData.inn=flat(mesh(new T.CircleGeometry(PR,40),mat(0xffa040,.55),0,0,0,g),.115);g.visible=false;return g});
 const lineM=mat(0x8a2be2,.6),line=flat(mesh(new T.PlaneGeometry(90,2*HW),lineM),.04);
