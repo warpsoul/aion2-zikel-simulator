@@ -188,7 +188,7 @@ function step(dt,rdt){
    b.position.set(x,0,z);b.scale.set(s<0?.4:1,1,s<0?.4:1);if(s>=0&&sweep(w,u,along,p)<1.3)hit('w'+i,w.n+' lasers')});w.pv=along;
   if(chaos&&s>=0&&!seen['lw'+i]){seen['lw'+i]=1;const living=bots.filter(b=>!b.userData.dead);if(living.length&&Math.random()<.2)living[Math.random()*living.length|0].userData.dieAt=t+.4+Math.random()*1.5}});
  flash-=dt;$('msg').hidden=false;if(flash<=0)$('msg').textContent=hints||t<0?call:'';$('msg').hidden=!$('msg').textContent;
- if(t>Math.max((NL-1)*GP+2.5*K+1,(NL-1)*WG+(WALL_START+TRAVEL)*K)+1.4){run=false;$('msg').hidden=true;if(document.pointerLockElement)document.exitPointerLock();
+ if(t>Math.max((NL-1)*GP+2.5*K+1,(NL-1)*WG+(2.7+TRAVEL)*K)+1.4){run=false;$('msg').hidden=true;if(document.pointerLockElement)document.exitPointerLock();
   $('res').textContent=hits.length?'Hit '+hits.length+' time(s): '+hits.join('; '):'Clean run! No hits.';$('go').textContent='Try again';$('menu').hidden=false}
 }
 let prev=performance.now();
